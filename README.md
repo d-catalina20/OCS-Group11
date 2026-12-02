@@ -7,16 +7,16 @@ This tool allows the user to perform a plug-and-play attack on ARP and DNS, with
 flowchart LR
     subgraph LAN["LAN Network"]
         direction TB
-        Client["Client Node"]
-        Dev["Dev (Attacker) Node"]
+        Client["Client"]
+        Dev["Dev (Attacker)"]
     end
 
     subgraph WAN["WAN Network"]
         direction TB
-        Router["Router Node"]
-        Server["Server Node (HTTPS)"]
+        Router["Router"]
+        Server["Server (HTTPS)"]
 
-        Router <-->|"HTTPS / NAT"| Server
+        Router <-->|"TLS(SSL) / NAT"| Server
     end
 
     Client <--> Router
