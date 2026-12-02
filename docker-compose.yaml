@@ -1,0 +1,153 @@
+services:
+  # 1. Simulated Router between LAN and WAN
+  router:
+    build:
+      context: .
+      dockerfile: Dockerfile.lab
+    container_name: sim-router
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    security_opt:
+      - no-new-privileges:true
+    sysctls:
+      - net.ipv4.ip_forward=1
+      - net.ipv4.conf.all.send_redirects=0
+    command: >
+      sh -c "LAN_IF=$$(ip -o -4 addr show | awk '/192\.168\.100\.1/ {print $$2}' | cut -d@ -f1) &&
+             WAN_IF=$$(ip -o -4 addr show | awk '/172\.20\.0\.2/ {print $$2}' | cut -d@ -f1) &&
+             iptables -t nat -A PREROUTING -i $$LAN_IF -p udp --dport 53 -j DNAT --to-destination 172.20.0.10:53 &&
+             iptables -t nat -A PREROUTING -i $$LAN_IF -p tcp --dport 53 -j DNAT --to-destination 172.20.0.10:53 &&
+             iptables -t nat -A PREROUTING -i $$LAN_IF -p tcp --dport 80 -j DNAT --to-destination 172.20.0.10:80 &&
+             iptables -t nat -A PREROUTING -i $$LAN_IF -p tcp --dport 443 -j DNAT --to-destination 172.20.0.10:443 &&
+             iptables -t nat -A POSTROUTING -s 192.168.100.0/24 -o $$WAN_IF -j MASQUERADE &&
+             exec sleep infinity"
+    networks:
+      wan_net:
+        ipv4_address: 172.20.0.2
+      lan_net:
+        ipv4_address: 192.168.100.1
+
+# 2. Simulated Upstream (DNS + HTTPS) Web Server on WAN
+  upstream-server:
+    build:
+      context: .
+      dockerfile: Dockerfile.lab
+    container_name: sim-upstream
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+      - NET_ADMIN
+      - NET_RAW
+      - SETUID
+      - SETGID
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - tls_certs:/certs/public
+    command:
+      - sh
+      - -c
+      - |
+        mkdir -p /www /certs/private /certs/public
+        echo '<h1>Example Upstream HTTPS Page</h1>' > /www/index.html
+        openssl req -x509 -newkey rsa:2048 -nodes -days 365 \
+          -keyout /certs/private/server.key -out /certs/public/server.crt \
+          -subj '/CN=example.test' \
+          -addext 'subjectAltName=DNS:example.test'
+        dnsmasq --no-daemon --user=root --address=/example.test/192.168.100.1 &
+        exec python3 - << 'EOF'
+        import http.server, ssl, os
+        os.chdir('/www')
+        server = http.server.HTTPServer(('0.0.0.0', 443), http.server.SimpleHTTPRequestHandler)
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        ctx.load_cert_chain('/certs/public/server.crt', '/certs/private/server.key')
+        server.socket = ctx.wrap_socket(server.socket, server_side=True)
+        server.serve_forever()
+        EOF
+    networks:
+      wan_net:
+        ipv4_address: 172.20.0.10
+
+  # 3. Client Node on LAN
+  client:
+    build:
+      context: .
+      dockerfile: Dockerfile.lab
+    container_name: sim-client
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - tls_certs:/usr/local/share/ca-certificates/lab:ro
+    command: >
+      sh -c "for i in $$(seq 1 20); do [ -s /usr/local/share/ca-certificates/lab/server.crt ] && break; sleep 0.5; done &&
+             update-ca-certificates &&
+             echo 'nameserver 192.168.100.1' > /etc/resolv.conf &&
+             ip route del default || true &&
+             ip route add default via 192.168.100.1 &&
+             exec sleep infinity"
+    networks:
+      lan_net:
+        ipv4_address: 192.168.100.10
+    depends_on:
+      - router
+      - upstream-server
+
+  # 4. Development Node on LAN (mounts your local repo)
+  dev-node:
+    build:
+      context: .
+      dockerfile: Dockerfile.lab
+    container_name: sim-dev
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - .:/workspace
+      - tls_certs:/usr/local/share/ca-certificates/lab:ro
+    command: >
+      sh -c "for i in $$(seq 1 20); do [ -s /usr/local/share/ca-certificates/lab/server.crt ] && break; sleep 0.5; done &&
+             update-ca-certificates &&
+             echo 'nameserver 192.168.100.1' > /etc/resolv.conf &&
+             ip route del default || true &&
+             ip route add default via 192.168.100.1 &&
+             exec sleep infinity"
+    networks:
+      lan_net:
+        ipv4_address: 192.168.100.20
+    depends_on:
+      - router
+      - upstream-server
+
+# Certs volume config
+volumes:
+  tls_certs:
+
+# WAN and LAN config
+networks:
+  wan_net:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.20.0.0/24
+          gateway: 172.20.0.254
+  lan_net:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 192.168.100.0/24
+          gateway: 192.168.100.254

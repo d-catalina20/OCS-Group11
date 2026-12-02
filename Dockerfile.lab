@@ -1,0 +1,20 @@
+FROM python:3.11-slim
+
+# Add tools as needed...
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    iproute2 \
+    iptables \
+    tcpdump \
+    dnsutils \
+    curl \
+	wireshark \
+	traceroute \
+	dnsmasq \
+	openssl \
+    ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+# Add packets as needed...
+RUN pip install --no-cache-dir scapy
+
+WORKDIR /workspace
