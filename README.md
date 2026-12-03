@@ -34,8 +34,8 @@ docker ps -a
 ### 2. Verify DNS & HTTP Traffic
 ```bash
 docker exec -it sim-client bash # Opens interactive shell on the given container name
-dig example.text +short
-curl -i http://example.test
+dig example.test +short
+curl -i https://example.test
 ```
 ### 3. Clean up
 When finished, exit the interactive shell (if that's the case) and stop the environment
