@@ -53,20 +53,26 @@ services:
       - -c
       - |
         mkdir -p /www /certs/private /certs/public
-        echo '<h1>Example Upstream HTTPS Page</h1>' > /www/index.html
+        echo '<h1>Example Upstream Page</h1>' > /www/index.html
         openssl req -x509 -newkey rsa:2048 -nodes -days 365 \
           -keyout /certs/private/server.key -out /certs/public/server.crt \
           -subj '/CN=example.test' \
           -addext 'subjectAltName=DNS:example.test'
         dnsmasq --no-daemon --user=root --address=/example.test/192.168.100.1 &
         exec python3 - << 'EOF'
-        import http.server, ssl, os
+        import http.server, ssl, os, threading
         os.chdir('/www')
-        server = http.server.HTTPServer(('0.0.0.0', 443), http.server.SimpleHTTPRequestHandler)
+
+        # 1. HTTP (port 80) in background thread
+        http_server = http.server.ThreadingHTTPServer(('0.0.0.0', 80), http.server.SimpleHTTPRequestHandler)
+        threading.Thread(target=http_server.serve_forever, daemon=True).start()
+
+        # 2. HTTPS (port 443) main thread
+        https_server = http.server.HTTPServer(('0.0.0.0', 443), http.server.SimpleHTTPRequestHandler)
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         ctx.load_cert_chain('/certs/public/server.crt', '/certs/private/server.key')
-        server.socket = ctx.wrap_socket(server.socket, server_side=True)
-        server.serve_forever()
+        https_server.socket = ctx.wrap_socket(https_server.socket, server_side=True)
+        https_server.serve_forever()
         EOF
     networks:
       wan_net:
@@ -88,8 +94,8 @@ services:
     volumes:
       - tls_certs:/usr/local/share/ca-certificates/lab:ro
     command: >
-      sh -c "for i in $$(seq 1 20); do [ -s /usr/local/share/ca-certificates/lab/server.crt ] && break; sleep 0.5; done &&
-             update-ca-certificates &&
+      sh -c "for i in $$(seq 1 20); do [ -s /usr/local/share/ca-certificates/lab/server.crt ] && break; sleep 0.5;
+             done && update-ca-certificates &&
              echo 'nameserver 192.168.100.1' > /etc/resolv.conf &&
              ip route del default || true &&
              ip route add default via 192.168.100.1 &&

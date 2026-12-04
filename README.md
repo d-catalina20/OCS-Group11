@@ -36,6 +36,7 @@ docker ps -a
 docker exec -it sim-client bash # Opens interactive shell on the given container name
 dig example.test +short
 curl -i https://example.test
+curl -i http://example.test # Added support for http version
 ```
 ### 3. Clean up
 When finished, exit the interactive shell (if that's the case) and stop the environment
