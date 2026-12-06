@@ -1,7 +1,17 @@
-from scapy.all import conf, get_if_addr, get_if_hwaddr, Ether, ARP, srp, sendp
+from scapy.all import conf, get_if_addr, get_if_hwaddr, Ether, ARP, srp
 
 
 def resolve_mac(target_ip, interface=None):
+    """
+    Resolve a host's MAC address using an ARP request.
+
+    Args:
+        target_ip: IPv4 address of the target host.
+        interface: Network interface to use, or Scapy's default.
+
+    Returns:
+        The responding host's MAC address, or None if no reply is received.
+    """
     if interface is None:
         interface = conf.iface
 
@@ -30,6 +40,15 @@ def get_interface_info(interface=None):
     }
 
 def build_arp_reply(claimed_ip, target_ip, interface=None):
+    """
+    Construct an ARP reply associating claimed_ip with
+    the local interface's MAC address.
+
+    Resolves the target's MAC automatically.
+
+    Returns:
+        A Scapy Ether/ARP packet without transmitting it.
+    """
     if interface is None:
         interface = conf.iface
 
@@ -60,5 +79,3 @@ if __name__ == "__main__":
     
     packet = build_arp_reply(claimed_ip="192.168.100.1", target_ip="192.168.100.10",)
     packet.show()
-    sendp(packet, iface="eth0", count=1, verbose=False)
-    print("Sent one ARP reply.")
