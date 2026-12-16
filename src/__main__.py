@@ -77,6 +77,7 @@ def main():
             claimed_ip=args.impersonation_ip,
             target_ip=args.victim_ip,
             interface=args.interface,
+            advertised_mac=args.advertised_mac,
         )
         packet.show()
 
