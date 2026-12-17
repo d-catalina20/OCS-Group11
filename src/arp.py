@@ -155,10 +155,3 @@ def run_arp_experiment(
     finally:
         send_arp_reply(restore_packet, interface)
         print("Restoration packet sent")
-
-if __name__ == "__main__":
-    print(get_interface_info())
-    print("Router MAC:", resolve_mac("192.168.100.1"))
-
-    packet = build_arp_reply(claimed_ip="192.168.100.1", target_ip="192.168.100.10",)
-    packet.show()

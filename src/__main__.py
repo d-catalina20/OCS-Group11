@@ -106,15 +106,20 @@ def main():
                 )
             except KeyboardInterrupt:
                 print("\nExperiment interrupted.")
-        else:
-            packet = build_arp_reply(
-                claimed_ip=args.impersonation_ip,
-                target_ip=args.victim_ip,
-                interface=args.interface,
-                advertised_mac=args.advertised_mac,
-            )
-            packet.show()
+            except (ValueError, OSError) as exc:
+                arp_parser.exit(1, f"ARP experiment failed: {exc}\n")
 
+        else:
+            try:
+                packet = build_arp_reply(
+                    claimed_ip=args.impersonation_ip,
+                    target_ip=args.victim_ip,
+                    interface=args.interface,
+                    advertised_mac=args.advertised_mac,
+                )
+                packet.show()
+            except (ValueError, OSError) as exc:
+                arp_parser.exit(1, f"ARP preview failed: {exc}\n")
 
 if __name__ == "__main__":
     main()
