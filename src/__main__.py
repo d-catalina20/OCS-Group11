@@ -67,6 +67,13 @@ def main():
         help="Experiment duration in seconds (default: 2)",
     )
 
+    arp_parser.add_argument(
+        "--interval",
+        type=float,
+        default=1.0,
+        help="Seconds between ARP updates (default: 1)",
+    )
+
     # Parse AFTER all arguments have been registered
     args = parser.parse_args()
 
