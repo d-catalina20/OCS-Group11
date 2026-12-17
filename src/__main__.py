@@ -96,13 +96,16 @@ def main():
             if args.duration <= 0:
                 arp_parser.error("--duration must be positive")
 
-            run_arp_experiment(
-                router_ip=args.impersonation_ip,
-                victim_ip=args.victim_ip,
-                interface=args.interface,
-                duration=args.duration,
-                advertised_mac=args.advertised_mac,
-            )
+            try:
+                run_arp_experiment(
+                    router_ip=args.impersonation_ip,
+                    victim_ip=args.victim_ip,
+                    interface=args.interface,
+                    duration=args.duration,
+                    advertised_mac=args.advertised_mac,
+                )
+            except KeyboardInterrupt:
+                print("\nExperiment interrupted.")
         else:
             packet = build_arp_reply(
                 claimed_ip=args.impersonation_ip,
