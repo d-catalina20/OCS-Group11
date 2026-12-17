@@ -1,8 +1,14 @@
 import unittest
-from unittest.mock import patch
+from unittest.mock import patch, call, sentinel
 
 from scapy.all import ARP, Ether
-from src.arp import build_arp_reply, send_arp_reply, build_restoration_reply
+from src.arp import (
+    build_arp_reply,
+    send_arp_reply,
+    build_restoration_reply,
+    run_arp_experiment,
+)
+
 
 class TestArpReply(unittest.TestCase):
 
@@ -70,3 +76,26 @@ class TestArpReply(unittest.TestCase):
         self.assertEqual(packet[ARP].psrc, "192.168.100.1")
         self.assertEqual(packet[ARP].hwdst, "aa:bb:cc:dd:ee:ff")
         self.assertEqual(packet[ARP].pdst, "192.168.100.10")
+    def test_restoration_on_interrupt(self):
+        with (
+            patch("src.arp.resolve_mac", return_value="11:22:33:44:55:66"),
+            patch("src.arp.build_arp_reply", return_value=sentinel.poison),
+            patch("src.arp.build_restoration_reply", return_value=sentinel.restore),
+            patch("src.arp.send_arp_reply") as mock_send,
+            patch("src.arp.time.sleep", side_effect=KeyboardInterrupt),
+        ):
+            with self.assertRaises(KeyboardInterrupt):
+                run_arp_experiment(
+                    router_ip="192.168.100.1",
+                    victim_ip="192.168.100.10",
+                    interface="eth0",
+                    duration=2,
+                )
+
+            self.assertEqual(
+                mock_send.call_args_list,
+                [
+                    call(sentinel.poison, "eth0"),
+                    call(sentinel.restore, "eth0"),
+                ],
+            )
