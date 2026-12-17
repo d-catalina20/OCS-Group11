@@ -2,8 +2,7 @@ import unittest
 from unittest.mock import patch
 
 from scapy.all import ARP, Ether
-from src.arp import build_arp_reply
-
+from src.arp import build_arp_reply, send_arp_reply
 
 class TestArpReply(unittest.TestCase):
 
@@ -43,3 +42,15 @@ class TestArpReply(unittest.TestCase):
                 target_ip="192.168.100.10",
                 interface="eth0",
             )
+    @patch("src.arp.sendp")
+    def test_send_arp_reply(self, mock_sendp):
+        packet = Ether() / ARP()
+
+        send_arp_reply(packet, interface="eth0")
+
+        mock_sendp.assert_called_once_with(
+            packet,
+            iface="eth0",
+            count=1,
+            verbose=False,
+        )

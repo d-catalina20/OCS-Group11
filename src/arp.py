@@ -1,4 +1,4 @@
-from scapy.all import conf, get_if_addr, get_if_hwaddr, Ether, ARP, srp
+from scapy.all import conf, get_if_addr, get_if_hwaddr, Ether, ARP, srp, sendp
 
 
 def resolve_mac(target_ip, interface=None):
@@ -73,6 +73,12 @@ def build_arp_reply(claimed_ip, target_ip, interface=None, advertised_mac=None):
 
     return packet
 
+def send_arp_reply(packet, interface):
+    """
+    Transmit a single constructed ARP reply
+    over the specified network interface.
+    """
+    sendp(packet, iface=interface, count=1, verbose=False)
 
 if __name__ == "__main__":
     print(get_interface_info())
