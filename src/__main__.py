@@ -1,8 +1,7 @@
 
 import argparse
 
-from .arp import get_interface_info, build_arp_reply
-
+from .arp import get_interface_info, build_arp_reply, run_arp_experiment
 
 def main():
     parser = argparse.ArgumentParser(
@@ -55,6 +54,26 @@ def main():
         help="IP address to impersonate"
     )
 
+    arp_parser.add_argument(
+        "--run",
+        action="store_true",
+        help="Run a controlled ARP experiment instead of previewing the packet",
+    )
+
+    arp_parser.add_argument(
+        "--duration",
+        type=float,
+        default=2.0,
+        help="Experiment duration in seconds (default: 2)",
+    )
+
+    arp_parser.add_argument(
+        "--interval",
+        type=float,
+        default=1.0,
+        help="Seconds between ARP updates (default: 1)",
+    )
+
     # Parse AFTER all arguments have been registered
     args = parser.parse_args()
 
@@ -73,13 +92,34 @@ def main():
         print(f"Impersonation IP: {args.impersonation_ip}")
         print(f"Advertised MAC:   {args.advertised_mac or 'local MAC'}")
 
-        packet = build_arp_reply(
-            claimed_ip=args.impersonation_ip,
-            target_ip=args.victim_ip,
-            interface=args.interface,
-        )
-        packet.show()
+        if args.run:
+            if args.duration <= 0:
+                arp_parser.error("--duration must be positive")
 
+            try:
+                run_arp_experiment(
+                    router_ip=args.impersonation_ip,
+                    victim_ip=args.victim_ip,
+                    interface=args.interface,
+                    duration=args.duration,
+                    advertised_mac=args.advertised_mac,
+                )
+            except KeyboardInterrupt:
+                print("\nExperiment interrupted.")
+            except (ValueError, OSError) as exc:
+                arp_parser.exit(1, f"ARP experiment failed: {exc}\n")
+
+        else:
+            try:
+                packet = build_arp_reply(
+                    claimed_ip=args.impersonation_ip,
+                    target_ip=args.victim_ip,
+                    interface=args.interface,
+                    advertised_mac=args.advertised_mac,
+                )
+                packet.show()
+            except (ValueError, OSError) as exc:
+                arp_parser.exit(1, f"ARP preview failed: {exc}\n")
 
 if __name__ == "__main__":
     main()
