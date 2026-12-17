@@ -2,7 +2,7 @@ import unittest
 from unittest.mock import patch
 
 from scapy.all import ARP, Ether
-from src.arp import build_arp_reply, send_arp_reply
+from src.arp import build_arp_reply, send_arp_reply, build_restoration_reply
 
 class TestArpReply(unittest.TestCase):
 
@@ -54,3 +54,19 @@ class TestArpReply(unittest.TestCase):
             count=1,
             verbose=False,
         )
+    @patch("src.arp.resolve_mac", return_value="aa:bb:cc:dd:ee:ff")
+    def test_restoration_reply(self, mock_resolve):
+        packet = build_restoration_reply(
+            router_ip="192.168.100.1",
+            victim_ip="192.168.100.10",
+            router_mac="11:22:33:44:55:66",
+            interface="eth0",
+        )
+
+        self.assertEqual(packet[Ether].src, "11:22:33:44:55:66")
+        self.assertEqual(packet[Ether].dst, "aa:bb:cc:dd:ee:ff")
+
+        self.assertEqual(packet[ARP].hwsrc, "11:22:33:44:55:66")
+        self.assertEqual(packet[ARP].psrc, "192.168.100.1")
+        self.assertEqual(packet[ARP].hwdst, "aa:bb:cc:dd:ee:ff")
+        self.assertEqual(packet[ARP].pdst, "192.168.100.10")

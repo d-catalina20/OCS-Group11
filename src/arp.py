@@ -80,6 +80,33 @@ def send_arp_reply(packet, interface):
     """
     sendp(packet, iface=interface, count=1, verbose=False)
 
+def build_restoration_reply(router_ip, victim_ip, router_mac, interface=None):
+    """
+    Build an ARP reply restoring the router's legitimate MAC address
+    in the victim's ARP cache.
+
+    Returns the packet without transmitting it.
+    """
+    if interface is None:
+        interface = conf.iface
+
+    victim_mac = resolve_mac(victim_ip, interface)
+
+    if victim_mac is None:
+        raise ValueError(f"Could not resolve MAC for {victim_ip}")
+
+    packet = (
+        Ether(src=router_mac, dst=victim_mac)
+        / ARP(
+            op=2,
+            psrc=router_ip,
+            hwsrc=router_mac,
+            pdst=victim_ip,
+            hwdst=victim_mac,
+        )
+    )
+    return packet
+
 if __name__ == "__main__":
     print(get_interface_info())
     print("Router MAC:", resolve_mac("192.168.100.1"))
