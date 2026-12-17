@@ -108,7 +108,9 @@ def build_restoration_reply(router_ip, victim_ip, router_mac, interface=None):
     )
     return packet
 
-def run_arp_experiment(router_ip, victim_ip, interface=None, duration=2):
+def run_arp_experiment(
+    router_ip, victim_ip, interface=None, duration=2, advertised_mac=None
+):
     """
     Run a short ARP poisoning experiment and attempt restoration
     afterward, including when interrupted.
@@ -123,7 +125,12 @@ def run_arp_experiment(router_ip, victim_ip, interface=None, duration=2):
         raise ValueError(f"Could not resolve router MAC for {router_ip}")
 
     # Prepare both packets before changing the network.
-    poison_packet = build_arp_reply(router_ip, victim_ip, interface)
+    poison_packet = build_arp_reply(
+        claimed_ip=router_ip,
+        target_ip=victim_ip,
+        interface=interface,
+        advertised_mac=advertised_mac,
+    )
     restore_packet = build_restoration_reply(
         router_ip, victim_ip, router_mac, interface
     )
