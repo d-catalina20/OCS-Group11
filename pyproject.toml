@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ocs"
+version = "0.1.0"
+description = "OCS Network Security Tool (Group 11)"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "scapy==2.8.0",
+]
+
+[project.scripts]
+ocs = "src.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*"]

@@ -1,6 +1,12 @@
 # Python
 __pycache__/
 *.py[cod]
+*.egg-info/
+build/
+dist/
 
 # macOS
 .DS_Store
+
+# files
+PROJECT_OVERVIEW.md
