@@ -120,6 +120,8 @@ services:
       - NET_RAW
     security_opt:
       - no-new-privileges:true
+    sysctls:
+      - net.ipv4.ip_forward=1
     volumes:
       - .:/workspace
       - tls_certs:/usr/local/share/ca-certificates/lab:ro
