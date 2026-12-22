@@ -48,3 +48,47 @@ docker compose down
 ```bash
 docker compose down -v && docker compose up -d --build # -v wipes the certs volume (can be omitted)
 ```
+
+# CLI Usage (`ocs`)
+
+Inside the `sim-dev` container (after building with `docker compose up -d --build`), the CLI is available directly as `ocs` (or via `python3 -m src`). For local development, you can also install it in editable mode:
+
+```bash
+pip install -e .
+```
+
+## Subcommands
+
+### 1. Inspect Interface & Resolve Host MAC (`info`)
+```bash
+ocs info
+ocs info -i eth0 --resolve 192.168.100.10
+```
+
+### 2. ARP Spoofing (`arp`)
+Preview a crafted ARP reply without transmitting it:
+```bash
+ocs arp 192.168.100.10 192.168.100.1
+```
+
+Run a timed ARP poisoning experiment (automatically restores the ARP mapping on exit or `Ctrl+C`):
+```bash
+ocs arp --run --duration 10 --interval 1 192.168.100.10 192.168.100.1
+```
+
+### 3. DNS Spoofing (`dns`)
+Spoof specific domain(s) (defaults `--spoof-ip` to the attacker's local IP on the chosen interface):
+```bash
+ocs dns --target example.test --victim-ip 192.168.100.10
+```
+
+Spoof multiple domains or all observed DNS `A` queries:
+```bash
+ocs dns -t example.test -t portal.test --spoof-ip 192.168.100.20 --ttl 60
+ocs dns --all --victim-ip 192.168.100.10
+```
+
+## Running Unit Tests
+```bash
+python3 -m unittest discover -s tests -v
+```
