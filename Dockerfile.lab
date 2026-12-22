@@ -14,7 +14,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
-# Add packets as needed...
-RUN pip install --no-cache-dir scapy
-
 WORKDIR /workspace
+
+COPY requirements.txt pyproject.toml ./
+COPY src ./src
+
+# Install Python dependencies and register the `ocs` CLI entry point (editable so
+# bind-mounted changes in sim-dev take effect immediately without rebuilding).
+RUN pip install --no-cache-dir -r requirements.txt setuptools \
+    && pip install --no-cache-dir --no-build-isolation --no-deps -e .
